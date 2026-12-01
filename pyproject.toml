@@ -7,7 +7,9 @@ authors = [
     { name = "'kepler'", email = "'gokotta_603@163.com'" }
 ]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "pydantic>=2.14.4",
+]
 
 [project.scripts]
 ticket-flow = "ticket_flow:main"
@@ -20,3 +22,7 @@ build-backend = "uv_build"
 dev = [
     "pytest>=9.2.0",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
