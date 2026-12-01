@@ -7,7 +7,7 @@ from enum import Enum
 class Status(Enum):
     OPEN = "open"
     IN_PROGRESS = "in_progress"
-    CLOSED = "closed"
+    DONE = "done"
 
 
 class Priority(Enum):
@@ -23,7 +23,7 @@ class Ticket():
     priority: Priority = Priority.MEDIUM
     assignee: str = ""
     creator: str = ""
-    created_at: str = field(default_factory=lambda: datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+    created_at: str = field(default_factory=lambda: datetime.now().isoformat(timespec="seconds"))
 
     def to_dict(self):
         d = asdict(self)

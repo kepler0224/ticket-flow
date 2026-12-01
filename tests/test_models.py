@@ -17,9 +17,16 @@ class TestTicketDefaults:
         assert t.creator == ""
 
     def test_created_at_is_auto_generated(self):
-        """不传 created_at 时，应自动生成 YYYY-MM-DD HH:MM:SS 格式的时间"""
+        """不传 created_at 时，应自动生成 ISO 8601 格式的时间"""
         t = Ticket(id=1, title="标题")
-        datetime.strptime(t.created_at, "%Y-%m-%d %H:%M:%S")
+        datetime.fromisoformat(t.created_at)
+
+    def test_wrong_enum_value_raises(self):
+        """传入错误的枚举值时，应抛出 ValueError"""
+        with pytest.raises(ValueError):
+            Ticket(id=1, title="标题", status=Status("not_a_status"))
+        with pytest.raises(ValueError):
+            Ticket(id=1, title="标题", priority=Priority("not_a_priority"))
 
 
 class TestToDict:
@@ -28,12 +35,12 @@ class TestToDict:
         t = Ticket(
             id=1,
             title="标题",
-            status=Status.CLOSED,
+            status=Status.DONE,
             priority=Priority.HIGH,
             assignee="张三",
         )
         d = t.to_dict()
-        assert d["status"] == "closed"
+        assert d["status"] == "done"
         assert d["priority"] == "high"
         assert d["assignee"] == "张三"
         assert d["id"] == 1
