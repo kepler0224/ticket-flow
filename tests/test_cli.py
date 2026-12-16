@@ -75,7 +75,8 @@ def test_illegal_transition_returns_nonzero(tmp_path, caplog):
     assert main(["done", "1"], storage) == 1
     assert "非法状态流转" in caplog.text
 
-def test_export_creates_csv(tmp_path, caplog):
+
+def test_export_creates_csv(tmp_path):
     """export 命令应创建CSV文件，内容包含工单数据"""
     storage = TicketStorage(tmp_path / "tickets.db")
     main(["add", "任务1"], storage)
@@ -87,4 +88,3 @@ def test_export_creates_csv(tmp_path, caplog):
     assert "任务1" in content
     assert "任务2" in content
 
-    

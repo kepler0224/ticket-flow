@@ -1,6 +1,7 @@
 
 from pathlib import Path
 import sqlite3
+from collections.abc import Iterator
 
 from .models import Priority, Status, Ticket
 from .storage import StorageError, TicketNotFoundError, TicketStateError
@@ -61,6 +62,18 @@ class SqliteTicketStorage:
         try:
             rows = self.conn.execute("SELECT * FROM tickets ORDER BY id ASC").fetchall()
             return [self._row_to_ticket(r) for r in rows]
+        except sqlite3.Error as e:
+            raise StorageError(f"加载工单失败：{e}") from e
+
+    def iter_tickets(self) -> Iterator[Ticket]:
+        """返回一个迭代器，按id升序遍历所有工单"""
+        try:
+            cursor = self.conn.execute("SELECT * FROM tickets ORDER BY id ASC")
+            while True:
+                row = cursor.fetchone()
+                if row is None:
+                    break
+                yield self._row_to_ticket(row)
         except sqlite3.Error as e:
             raise StorageError(f"加载工单失败：{e}") from e
 

@@ -11,6 +11,7 @@
 import argparse
 import logging
 import sys
+import csv
 
 from .models import Priority, Status
 from .storage import StorageError, TicketNotFoundError, TicketStateError
@@ -70,19 +71,31 @@ def build_parser() -> argparse.ArgumentParser:
 
     return parser
 
+# def _cmd_export(args: argparse.Namespace, storage: TicketStorage) -> int:
+#     """导出工单到csv文件"""
+#     tickets = storage.load_all()
+#     if not tickets:
+#         print("（暂无工单）")
+#         return 0
+    
+#     with open(args.output, "w", newline="", encoding="utf-8-sig") as f:
+#         writer = csv.writer(f)
+#         writer.writerow(["id", "title", "status", "priority", "assignee", "creator", "created_at"])
+#         for t in tickets:
+#             writer.writerow([t.id, t.title, t.status.value, t.priority.value, t.assignee, t.creator, t.created_at])
+#     print(f"[OK] 导出 {len(tickets)} 条工单到 {args.output}")
+#     return 0
+
 def _cmd_export(args: argparse.Namespace, storage: TicketStorage) -> int:
-    """导出工单到csv文件"""
-    tickets = storage.load_all()
-    if not tickets:
-        print("（暂无工单）")
-        return 0
-    import csv
+    """流式导出工单到csv文件"""
+    count = 0
     with open(args.output, "w", newline="", encoding="utf-8-sig") as f:
         writer = csv.writer(f)
         writer.writerow(["id", "title", "status", "priority", "assignee", "creator", "created_at"])
-        for t in tickets:
+        for t in storage.iter_tickets():
             writer.writerow([t.id, t.title, t.status.value, t.priority.value, t.assignee, t.creator, t.created_at])
-    print(f"[OK] 导出 {len(tickets)} 条工单到 {args.output}")
+            count += 1
+    print(f"[OK] 导出 {count} 条工单到 {args.output}")
     return 0
 
 
