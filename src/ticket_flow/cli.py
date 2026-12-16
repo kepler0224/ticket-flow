@@ -13,12 +13,8 @@ import logging
 import sys
 
 from .models import Priority, Status
-from .storage import (
-    StorageError,
-    TicketNotFoundError,
-    TicketStateError,
-    TicketStorage,
-)
+from .storage import StorageError, TicketNotFoundError, TicketStateError
+from .sqlite_storage import SqliteTicketStorage as TicketStorage
 
 # 错误统一走 logging（默认写 stderr），正常结果用 print 写 stdout。
 # 好处：stdout 是干净的命令输出，可以重定向/管道；stderr 是给人看的错误，
@@ -68,7 +64,26 @@ def build_parser() -> argparse.ArgumentParser:
         p = sub.add_parser(name, help=help_text)
         p.add_argument("id", type=int, help="工单 id")
 
+    # export：导出工单到csv文件
+    p = sub.add_parser("export", help="导出工单到csv文件")
+    p.add_argument("--output", default="tickets.csv", help="输出文件路径")
+
     return parser
+
+def _cmd_export(args: argparse.Namespace, storage: TicketStorage) -> int:
+    """导出工单到csv文件"""
+    tickets = storage.load_all()
+    if not tickets:
+        print("（暂无工单）")
+        return 0
+    import csv
+    with open(args.output, "w", newline="", encoding="utf-8-sig") as f:
+        writer = csv.writer(f)
+        writer.writerow(["id", "title", "status", "priority", "assignee", "creator", "created_at"])
+        for t in tickets:
+            writer.writerow([t.id, t.title, t.status.value, t.priority.value, t.assignee, t.creator, t.created_at])
+    print(f"[OK] 导出 {len(tickets)} 条工单到 {args.output}")
+    return 0
 
 
 def _cmd_add(args: argparse.Namespace, storage: TicketStorage) -> int:
@@ -123,6 +138,7 @@ _COMMANDS = {
     "start": _cmd_start,
     "done": _cmd_done,
     "delete": _cmd_delete,
+    "export": _cmd_export,
 }
 
 

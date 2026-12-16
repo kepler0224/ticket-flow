@@ -1,0 +1,8 @@
+﻿id,title,status,priority,assignee,creator,created_at
+1,测试中文,done,high,,,2026-12-15T15:16:00
+2,cli工具开发,in_progress,low,zhangsan,,2026-12-15T16:43:19
+3,readme文档编写,open,low,zhangsan,,2026-12-15T16:43:37
+4,TicketStorage功能编写,open,medium,liwu,,2026-12-15T16:44:09
+5,model数据类完成,done,medium,wangsi,,2026-12-15T16:45:01
+7,测试任务new2,open,medium,xiaohan,,2026-12-15T16:46:39
+8,测试任务new3,open,medium,xiaohan,,2026-12-15T16:47:15
