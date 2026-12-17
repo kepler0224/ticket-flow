@@ -71,22 +71,12 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("export", help="导出工单到csv文件")
     p.add_argument("--output", default="tickets.csv", help="输出文件路径")
 
+
+    # stats：统计工单
+    p = sub.add_parser("stats", help="统计工单")
+
     return parser
 
-# def _cmd_export(args: argparse.Namespace, storage: TicketStorage) -> int:
-#     """导出工单到csv文件"""
-#     tickets = storage.load_all()
-#     if not tickets:
-#         print("（暂无工单）")
-#         return 0
-    
-#     with open(args.output, "w", newline="", encoding="utf-8-sig") as f:
-#         writer = csv.writer(f)
-#         writer.writerow(["id", "title", "status", "priority", "assignee", "creator", "created_at"])
-#         for t in tickets:
-#             writer.writerow([t.id, t.title, t.status.value, t.priority.value, t.assignee, t.creator, t.created_at])
-#     print(f"[OK] 导出 {len(tickets)} 条工单到 {args.output}")
-#     return 0
 
 def _cmd_export(args: argparse.Namespace, storage: TicketStorage) -> int:
     """流式导出工单到csv文件"""
@@ -146,24 +136,25 @@ def _cmd_delete(args: argparse.Namespace, storage: TicketStorage) -> int:
     return 0
 
 def _cmd_stats(args: argparse.Namespace, storage: TicketStorage) -> int:
-    tickets = storage.iter_tickets()
+    tickets = list(storage.iter_tickets())
     if not tickets:
         print("暂无工单")
         return 0
     by_status = Counter(t.status.value for t in tickets)
     by_priority = Counter(t.priority.value for t in tickets)
-    by_assignee = Counter(t.assginee or "未指派" for t in tickets)
+    by_assignee = Counter(t.assignee or "未指派" for t in tickets)
 
     print(f"共 {len(tickets)} 条工单")
     print("按状态：  ", dict(by_status))
     print("按优先级：", dict(by_priority))
     print("按负责人：", dict(by_assignee))
+    print("------------------------------------------------------------------------------")
 
     # itertools.groupby：按状态分组，列出每组有哪些 id（要先按状态排序）
     tickets_sorted = sorted(tickets, key=lambda t: t.status.value)
     for status, group in itertools.groupby(tickets_sorted, key=lambda t: t.status.value):
         ids = [t.id for t in group]
-        print(f"  {status}: {ids}")
+        print(f"{status}: {ids}")
     return 0
 
 
@@ -175,7 +166,7 @@ _COMMANDS = {
     "done": _cmd_done,
     "delete": _cmd_delete,
     "export": _cmd_export,
-    "stats":_cmd_stats,
+    "stats": _cmd_stats,
 }
 
 
