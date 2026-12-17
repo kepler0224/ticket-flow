@@ -32,11 +32,14 @@ def main(argv: list[str]) -> int:
     storage = SqliteTicketStorage(db_path)
 
     # 造 n 条数据（测量之前，不参与统计）
-    rows = [(f"工单{i}", "open", "medium", "", "", "2026-01-01T00:00:00")
-            for i in range(n)]
+    def gen_rows(n):
+        for i in range(n):
+            row = f"工单{i}", "open", "medium", "", "", "2026-01-01T00:00:00"
+            yield row
+    
     storage.conn.executemany(
         "INSERT INTO tickets (title, status, priority, assignee, creator, created_at) "
-        "VALUES (?, ?, ?, ?, ?, ?)", rows)
+        "VALUES (?, ?, ?, ?, ?, ?)", gen_rows(n))
     storage.conn.commit()
 
     list_peak = peak_memory(lambda: storage.load_all())

@@ -1,8 +1,10 @@
 import pytest
 import inspect
 from ticket_flow.models import Priority, Status
-from ticket_flow.sqlite_storage import SqliteTicketStorage
+from ticket_flow.sqlite_storage import SqliteTicketStorage, transaction
 from ticket_flow.storage import TicketNotFoundError, TicketStateError
+from sqlite3 import IntegrityError
+from ticket_flow.storage import StorageError
 
 
 @pytest.fixture
@@ -127,6 +129,22 @@ class TestTicketStorage:
 
         assert count == 10_000
         assert gen_peak < list_peak, f"生成器峰值 {gen_peak}B 应小于列表峰值 {list_peak}B"
+
+class TestTransaction:
+    def test_transaction_rolls_back_everything_on_failure(self, storage):
+        with pytest.raises(IntegrityError):
+            with transaction(storage.conn):
+                # 第一条会成功
+                storage.conn.execute(
+                    "INSERT INTO tickets (title, created_at) VALUES ('会一起回滚', '2026-01-01T00:00:00')"
+                )
+                # 第二条故意违反非空约束，会失败
+                storage.conn.execute(
+                    "INSERT INTO tickets (title, created_at) VALUES (NULL, '2026-01-01T00:00:00')"
+                )
+        # 两条都没留下
+        assert storage.load_all() == []
+                
 
 
 

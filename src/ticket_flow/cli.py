@@ -12,6 +12,8 @@ import argparse
 import logging
 import sys
 import csv
+from collections import Counter
+import itertools
 
 from .models import Priority, Status
 from .storage import StorageError, TicketNotFoundError, TicketStateError
@@ -143,6 +145,27 @@ def _cmd_delete(args: argparse.Namespace, storage: TicketStorage) -> int:
     print(f"[OK] 删除工单 #{args.id}")
     return 0
 
+def _cmd_stats(args: argparse.Namespace, storage: TicketStorage) -> int:
+    tickets = storage.iter_tickets()
+    if not tickets:
+        print("暂无工单")
+        return 0
+    by_status = Counter(t.status.value for t in tickets)
+    by_priority = Counter(t.priority.value for t in tickets)
+    by_assignee = Counter(t.assginee or "未指派" for t in tickets)
+
+    print(f"共 {len(tickets)} 条工单")
+    print("按状态：  ", dict(by_status))
+    print("按优先级：", dict(by_priority))
+    print("按负责人：", dict(by_assignee))
+
+    # itertools.groupby：按状态分组，列出每组有哪些 id（要先按状态排序）
+    tickets_sorted = sorted(tickets, key=lambda t: t.status.value)
+    for status, group in itertools.groupby(tickets_sorted, key=lambda t: t.status.value):
+        ids = [t.id for t in group]
+        print(f"  {status}: {ids}")
+    return 0
+
 
 # 命令名 -> 处理函数。用字典分发代替一堆 if/elif，加新命令只需加一行。
 _COMMANDS = {
@@ -152,6 +175,7 @@ _COMMANDS = {
     "done": _cmd_done,
     "delete": _cmd_delete,
     "export": _cmd_export,
+    "stats":_cmd_stats,
 }
 
 

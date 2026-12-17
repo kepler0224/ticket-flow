@@ -2,7 +2,7 @@
 from pathlib import Path
 import sqlite3
 from collections.abc import Iterator
-
+from contextlib import contextmanager
 from .models import Priority, Status, Ticket
 from .storage import StorageError, TicketNotFoundError, TicketStateError
 
@@ -26,6 +26,35 @@ CREATE TABLE IF NOT EXISTS tickets (
 );
 CREATE INDEX IF NOT EXISTS idx_tickets_status ON tickets(status);
 """
+
+@contextmanager
+def transaction(conn):
+    """事务上下文管理器：正常退出commit，抛异常rollback后继续抛。"""
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+
+
+class  Transaction:
+    """事务上下文管理器的类写法"""
+    def __init__(self, conn):
+        self.conn = conn
+
+    def __enter__(self):
+        return self.conn
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        if exc_type is None:
+            self.conn.commit()
+        else:
+            self.conn.rollback()
+        return False
+
+
+
 
 class SqliteTicketStorage:
 
@@ -51,7 +80,7 @@ class SqliteTicketStorage:
     def _create_table(self):
         """创建表格，如果已经存在则忽略。"""
         try:
-            with self.conn:
+            with transaction(self.conn):
                 self.conn.executescript(_SCHEMA)
         except sqlite3.Error as e:
             raise StorageError(f"创建tickets表失败：{e}") from e
@@ -83,7 +112,7 @@ class SqliteTicketStorage:
         # 先构造ticket对象，确保数据合法性，再插入数据库
         ticket = Ticket(id=0, title=title, priority=Priority(priority), assignee=assignee, creator=creator)
         try:
-            with self.conn:
+            with transaction(self.conn):
                 cursor = self.conn.execute(
                     "INSERT INTO tickets(title, status, priority, assignee, creator, created_at) VALUES(?, ?, ?, ?, ?, ?)",
                     (ticket.title, ticket.status.value, ticket.priority.value, ticket.assignee, ticket.creator, ticket.created_at)
@@ -125,7 +154,7 @@ class SqliteTicketStorage:
         """删除工单。如果不存在则抛出TicketNotFoundError。"""
         ticket = self.get(ticket_id)  # 确认存在，否则抛异常
         try:
-            with self.conn:
+            with transaction(self.conn):
                 self.conn.execute("DELETE FROM tickets WHERE id = ?", (ticket.id,))
         except sqlite3.Error as e:
             raise StorageError(f"删除工单失败：{e}") from e
