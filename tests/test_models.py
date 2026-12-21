@@ -2,7 +2,7 @@ from datetime import datetime
 
 import pytest
 
-from ticket_flow.models import Priority, Status, Ticket
+from ticket_flow.models import Priority, Status, Ticket, Project, Comment
 
 
 class TestTicketDefaults:
@@ -78,3 +78,69 @@ class TestFromDict:
         t = Ticket.from_dict({"id": 1, "title": "标题"})
         assert t.status is Status.OPEN
         assert t.priority is Priority.MEDIUM
+
+
+class TestMagicMethod:
+
+    def test_title_value_is_null(self):
+        """传的title为空字符串时应抛出valueError"""
+        with pytest.raises(ValueError):
+            Ticket.from_dict({"id": 1, "title": ""})
+
+    def test_ticket_is_True_or_False(self):
+        """测试title的状态为OPEN、INPROGRESS、DONE时的bool返回值"""
+        t1 = Ticket(id=1, title="标题", status=Status.OPEN)
+        assert bool(t1) is True
+        t2 = Ticket(id=1, title="标题", status=Status.IN_PROGRESS)
+        assert bool(t2) is True
+        t3 = Ticket(id=1, title="标题", status=Status.DONE)
+        assert bool(t3) is False
+
+    def test_hash_by_id(self):
+        t1 = Ticket(id=1, title="a")
+        t2 = Ticket(id=1, title="b")
+        assert hash(t1) == hash(t2)
+        assert {t1, t2} == {t1}
+
+class TestProject:
+    def test_required_only(self):
+        p = Project(id=1, name="project1")
+        assert p.id == 1
+        assert p.name == "project1"
+        assert p.description == ""
+
+    def test_missing_required_fields_or_values(self):
+        with pytest.raises(ValueError):
+            p = Project(id=1, name="")
+        with pytest.raises(ValueError):
+            p = Project.from_dict({"id":1})
+        with pytest.raises(ValueError):
+            p = Project.from_dict({"name": "123"})
+        with pytest.raises(ValueError):
+            p = Project.from_dict({"id": 1, "name": ""})
+
+    def test_round_trip(self):
+        """to_dict之后from_dict应还原出等价的对象"""
+        p1 = Project(id=1, name="test name", description="test desc")
+        p2 = Project.from_dict(p1.to_dict())
+        assert p1 == p2
+
+class TestComment:
+    def test_created_comment(self):
+        c = Comment(id=1, ticket_id=1, author="wxl", content="123")
+        assert c.id == 1
+        assert c.ticket_id == 1
+        assert c.author == "wxl"
+        assert c.content == "123"
+        assert datetime.fromisoformat(c.created_at)
+
+    def test_value_error(self):
+        with pytest.raises(ValueError):
+            c1 = Comment.from_dict({"id": 1, "ticket_id": 1})
+        with pytest.raises(ValueError):
+            c2 = Comment.from_dict({"id": 1, "author": "1"})
+        with pytest.raises(ValueError):
+            c3 = Comment.from_dict({"id": 1, "ticket_id": 1, "author": "www", "content": ""})
+        with pytest.raises(ValueError):
+            c4 = Comment.from_dict({"id": 1, "ticket_id": 1, "author": "", "content": "111"})
+

@@ -16,7 +16,68 @@ class Priority(Enum):
     HIGH = "high"
 
 @dataclass
-class Ticket():
+class Project:
+    id: int
+    name: str
+    description: str = ""
+    created_at: str = field(default_factory=lambda: datetime.now().isoformat(timespec="seconds"))
+
+    def __post_init__(self):
+        if self.name.strip() == "":
+            raise ValueError("Project Name不能为空")
+
+
+    @classmethod
+    def from_dict(cls, data: dict):
+        if "id" not in data or "name" not in data:
+            raise ValueError("Missing required fields: 'id' and 'name' are required.")
+        kwargs = {"id": data["id"], "name": data["name"]}
+        if "description" in data:
+            kwargs["description"] = data["description"]
+        if "created_at" in data:
+            kwargs["created_at"] = data["created_at"]
+        return cls(**kwargs)
+
+    def to_dict(self):
+        return asdict(self)
+
+
+@dataclass
+class Comment:
+    id: int
+    ticket_id: int
+    author: str
+    content: str
+    created_at: str = field(default_factory=lambda: datetime.now().isoformat(timespec="seconds"))
+
+    def __post_init__(self):
+        if self.author.strip() == "":
+            raise ValueError("Author不能为空")
+        if self.content.strip() == "":
+            raise ValueError("评论内容不能为空")
+
+    @classmethod
+    def from_dict(cls, data: dict):
+        required = ("id", "ticket_id", "author", "content")
+        missing = [k for k in required if k not in data]
+        if missing:
+            raise ValueError("Missing required fields: ','.join(missing) are required")
+        kwargs = {"id": data["id"], 
+                  "ticket_id": data["ticket_id"],
+                  "author": data["author"],
+                  "content": data["content"]}
+
+        if "created_at" in data:
+            kwargs["created_at"] = data["created_at"]
+        return cls(**kwargs)
+
+    def to_dict(self):
+        return asdict(self)
+
+
+
+@dataclass
+class Ticket:
     id: int
     title: str
     status: Status = Status.OPEN
@@ -24,6 +85,18 @@ class Ticket():
     assignee: str = ""
     creator: str = ""
     created_at: str = field(default_factory=lambda: datetime.now().isoformat(timespec="seconds"))
+
+    def __post_init__(self):
+        if not self.title.strip():
+            raise ValueError("标题不能为空")
+        
+
+    def __bool__(self):
+        return self.status is not Status.DONE   
+    # 未完成的工单为真，这样if ticket:表示工单是否还没完成。True表示没完成，False表示完成了
+
+    def __hash__(self):
+        return hash(self.id)
 
     def to_dict(self):
         d = asdict(self)
