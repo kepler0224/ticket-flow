@@ -2,6 +2,7 @@
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from enum import Enum
+from typing import Self, Any
 
 
 class Status(Enum):
@@ -22,13 +23,13 @@ class Project:
     description: str = ""
     created_at: str = field(default_factory=lambda: datetime.now().isoformat(timespec="seconds"))
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if self.name.strip() == "":
             raise ValueError("Project Name不能为空")
 
 
     @classmethod
-    def from_dict(cls, data: dict):
+    def from_dict(cls, data: dict[str, Any]) -> Self:
         if "id" not in data or "name" not in data:
             raise ValueError("Missing required fields: 'id' and 'name' are required.")
         kwargs = {"id": data["id"], "name": data["name"]}
@@ -38,7 +39,7 @@ class Project:
             kwargs["created_at"] = data["created_at"]
         return cls(**kwargs)
 
-    def to_dict(self):
+    def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
 
@@ -50,14 +51,14 @@ class Comment:
     content: str
     created_at: str = field(default_factory=lambda: datetime.now().isoformat(timespec="seconds"))
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if self.author.strip() == "":
             raise ValueError("Author不能为空")
         if self.content.strip() == "":
             raise ValueError("评论内容不能为空")
 
     @classmethod
-    def from_dict(cls, data: dict):
+    def from_dict(cls, data: dict[str, Any]) -> Self:
         required = ("id", "ticket_id", "author", "content")
         missing = [k for k in required if k not in data]
         if missing:
@@ -71,7 +72,7 @@ class Comment:
             kwargs["created_at"] = data["created_at"]
         return cls(**kwargs)
 
-    def to_dict(self):
+    def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
 
@@ -86,26 +87,26 @@ class Ticket:
     creator: str = ""
     created_at: str = field(default_factory=lambda: datetime.now().isoformat(timespec="seconds"))
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if not self.title.strip():
             raise ValueError("标题不能为空")
         
 
-    def __bool__(self):
+    def __bool__(self) -> bool:
         return self.status is not Status.DONE   
     # 未完成的工单为真，这样if ticket:表示工单是否还没完成。True表示没完成，False表示完成了
 
-    def __hash__(self):
+    def __hash__(self) -> int:
         return hash(self.id)
 
-    def to_dict(self):
+    def to_dict(self) -> dict[str, Any]:
         d = asdict(self)
         d['status'] = self.status.value
         d['priority'] = self.priority.value
         return d
 
     @classmethod
-    def from_dict(cls, data: dict):
+    def from_dict(cls, data: dict[str, Any]) -> Self:
         if "id" not in data or "title" not in data:
             raise ValueError("Missing required fields: 'id' and 'title' are required.")
         kwargs = {"id": data["id"], "title": data["title"]}

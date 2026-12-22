@@ -8,12 +8,14 @@
 import sys
 import tempfile
 import tracemalloc
+from collections.abc import Iterator
 from pathlib import Path
+from typing import Callable
 
 from ticket_flow.sqlite_storage import SqliteTicketStorage
 
 
-def peak_memory(fn) -> int:
+def peak_memory(fn: Callable[[], object]) -> int:
     """跑 fn，返回执行期间 Python 内存峰值（字节）。"""
     tracemalloc.start()
     fn()
@@ -32,7 +34,7 @@ def main(argv: list[str]) -> int:
     storage = SqliteTicketStorage(db_path)
 
     # 造 n 条数据（测量之前，不参与统计）
-    def gen_rows(n):
+    def gen_rows(n: int) -> Iterator[tuple[str, ...]]:
         for i in range(n):
             row = f"工单{i}", "open", "medium", "", "", "2026-01-01T00:00:00"
             yield row

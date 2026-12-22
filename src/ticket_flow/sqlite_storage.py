@@ -1,8 +1,11 @@
 
 from pathlib import Path
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Generator, Iterator
 from contextlib import contextmanager
+from types import TracebackType
+from typing import Literal
+
 from .models import Priority, Status, Ticket
 from .storage import StorageError, TicketNotFoundError, TicketStateError
 from .base import Storage
@@ -29,7 +32,7 @@ CREATE INDEX IF NOT EXISTS idx_tickets_status ON tickets(status);
 """
 
 @contextmanager
-def transaction(conn):
+def transaction(conn: sqlite3.Connection) -> Generator[sqlite3.Connection, None, None]:
     """事务上下文管理器：正常退出commit，抛异常rollback后继续抛。"""
     try:
         yield conn
@@ -39,15 +42,20 @@ def transaction(conn):
         raise
 
 
-class  Transaction:
+class Transaction:
     """事务上下文管理器的类写法"""
-    def __init__(self, conn):
+    def __init__(self, conn: sqlite3.Connection) -> None:
         self.conn = conn
 
-    def __enter__(self):
+    def __enter__(self) -> sqlite3.Connection:
         return self.conn
 
-    def __exit__(self, exc_type, exc_val, exc_tb):
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_val: BaseException | None,
+        exc_tb: TracebackType | None,
+    ) -> Literal[False]:
         if exc_type is None:
             self.conn.commit()
         else:
@@ -78,7 +86,7 @@ class SqliteTicketStorage(Storage):
             created_at=row["created_at"]
         )
 
-    def _create_table(self):
+    def _create_table(self) -> None:
         """创建表格，如果已经存在则忽略。"""
         try:
             with transaction(self.conn):
@@ -107,8 +115,8 @@ class SqliteTicketStorage(Storage):
         except sqlite3.Error as e:
             raise StorageError(f"加载工单失败：{e}") from e
 
-    def add(self, title: str, priority: Priority = Priority.MEDIUM,
-            assignee: str = "", creator: str = "") -> Ticket:
+    def add(self, title: str, priority: Priority = Priority.MEDIUM, creator: str = "",
+            assignee: str = "") -> Ticket:
         """添加一个新的工单到SQLite数据库。"""
         # 先构造ticket对象，确保数据合法性，再插入数据库
         ticket = Ticket(id=0, title=title, priority=Priority(priority), assignee=assignee, creator=creator)
@@ -119,6 +127,7 @@ class SqliteTicketStorage(Storage):
                     (ticket.title, ticket.status.value, ticket.priority.value, ticket.assignee, ticket.creator, ticket.created_at)
 
                 )
+            assert cursor.lastrowid is not None
             ticket.id = cursor.lastrowid
             return ticket
         except sqlite3.Error as e:
@@ -151,7 +160,7 @@ class SqliteTicketStorage(Storage):
         except sqlite3.Error as e:
             raise StorageError(f"更新工单状态失败：{e}") from e
 
-    def delete(self, ticket_id: int):
+    def delete(self, ticket_id: int) -> None:
         """删除工单。如果不存在则抛出TicketNotFoundError。"""
         ticket = self.get(ticket_id)  # 确认存在，否则抛异常
         try:

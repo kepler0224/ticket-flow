@@ -71,8 +71,8 @@ class TicketStorage(Storage):
             return 1
         return max(t.id for t in tickets) + 1
 
-    def add(self, title: str, priority: Priority = Priority.MEDIUM,
-            assignee: str = "", creator: str = "") -> Ticket:
+    def add(self, title: str, priority: Priority = Priority.MEDIUM, creator: str = "",
+            assignee: str = "") -> Ticket:
         """新建工单并落盘，返回新工单对象。"""
         tickets = self.load_all()
         ticket = Ticket(
