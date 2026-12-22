@@ -5,6 +5,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from .models import Priority, Status, Ticket
 from .storage import StorageError, TicketNotFoundError, TicketStateError
+from .base import Storage
 
 DB_FILE = Path(__file__).resolve().parents[2] / "tickets.db"
 
@@ -56,7 +57,7 @@ class  Transaction:
 
 
 
-class SqliteTicketStorage:
+class SqliteTicketStorage(Storage):
 
     def __init__(self, path: Path = DB_FILE) -> None:
         self.path = path

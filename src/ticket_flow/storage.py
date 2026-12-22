@@ -1,7 +1,9 @@
 import json
 from pathlib import Path
+from collections.abc import Iterator
 
 from .models import Priority, Status, Ticket
+from .base import Storage
 
 DATA_FILE = Path(__file__).resolve().parents[2] / "tickets.json"
 
@@ -25,11 +27,14 @@ class StorageError(Exception):
     """文件损坏、读写失败"""
 
 
-class TicketStorage:
+class TicketStorage(Storage):
     """工单存储：对外一律用 Ticket 对象，只有读写 JSON 时才碰 dict。"""
 
     def __init__(self, path: Path = DATA_FILE) -> None:
         self.path = path
+
+    def iter_tickets(self) -> Iterator[Ticket]:
+        yield from self.load_all()
 
     def load_all(self) -> list[Ticket]:
         """从 JSON 加载全部工单，还原成 Ticket 对象；文件不存在视为空库。"""

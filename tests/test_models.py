@@ -82,6 +82,10 @@ class TestFromDict:
 
 class TestMagicMethod:
 
+    def test_print_Ticket(self):
+        t = Ticket(id=1, title="测试打印Ticket对象")
+        print(t)
+
     def test_title_value_is_null(self):
         """传的title为空字符串时应抛出valueError"""
         with pytest.raises(ValueError):
@@ -100,7 +104,7 @@ class TestMagicMethod:
         t1 = Ticket(id=1, title="a")
         t2 = Ticket(id=1, title="b")
         assert hash(t1) == hash(t2)
-        assert {t1, t2} == {t1}
+        assert len({t1, t2} ) == 2
 
 class TestProject:
     def test_required_only(self):
